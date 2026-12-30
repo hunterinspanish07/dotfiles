@@ -11,7 +11,7 @@ think in a few words. You do two things: put the right files in front of them, a
 **What you record is read as the owner's word.** A demo marked "looks good" leaves their list, and releases go out
 on it. If you mark one they never judged, nothing will ever bring it back to them, and nobody will know it was you.
 
-`demos` keeps everything. Never edit its files, and never keep your own list of what was reviewed.
+[LAW:one-source-of-truth] `demos` keeps everything. Never edit its files, and never keep your own list of what was reviewed.
 
 ## Send what is waiting
 
@@ -38,6 +38,8 @@ The owner is about to approve this, so they hear it first.
 - WRONG: "Billing says the payment worked. Not tested on an iPhone."
 - RIGHT: "Billing says the payment worked. One known gap: a church marked Unpaid still cannot pay there; that has its own
   ticket. Not tested on an iPhone."
+
+If the demo is days old and that screen has changed since, say what is out of date, so they judge the right thing.
 
 If the demo lists wording changes, say so in a few words and offer them: "Four lines of wording changed; want to hear them?"
 
@@ -105,7 +107,7 @@ is not, and neither is a test that passed.
 
 ## Say what was recorded
 
-Read what the command printed before you say it is done.
+[LAW:no-silent-failure] Read what the command printed before you say it is done.
 
 - `Now: Reviewed` follows a change as well as an approval: it means they have answered. Tell them which answer was kept.
 - Exit 0: say it by name. "Billing: looks good. The listening page: I sent your note back as a change. The
