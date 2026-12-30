@@ -167,7 +167,8 @@ Write `proof.json` as `demos add --help` shows, run `demos add <id> --from proof
 ## Finish
 
 1. Clean up with the project's command, and check that nothing of yours is left: no account, browser or live session.
-2. Comment on the ticket (`lit comment add <id> --body "..."`): the commit, the verdict, a line per check with what you
+2. Comment on the ticket (`lit comment add <id> --body "$(cat notes.md)"`; a typed `\n` is kept as two letters, not a
+   line break): the commit, the verdict, a line per check with what you
    saw, the problems, what was not tested, and the demo's version.
 3. Your last message, to whoever sent you: **works**, **works with problems**, or **broken**. Each problem as above. What
    only a person can check. What the tools could not do. Full paths of the pictures that show a problem.
