@@ -1,12 +1,9 @@
 ---
 name: test-and-demo
-description: Test a finished ticket by hand on the project's test site as someone who did not build it, try to break it, then leave the owner a short captioned demo with `demos`. Use when asked to test, prove or demo a ticket, when a merged ticket needs its tester, or when "the owner should see it". Also use when STARTING a ticket, for the short rule on what kind of proof it will need.
+description: Test a finished ticket by hand on the project's test site as someone who did not build it, try to break it, then leave the owner a short captioned demo with `demos`. Use when asked to test, prove or demo a ticket, when a merged ticket needs its tester, or when "the owner should see it".
 ---
 
 # Test it, then show it
-
-**Only starting a ticket, to build it?** Read "What kind of proof a ticket needs", leave the `PROOF:` comment, and go back
-to your work. The rest is for whoever tests it when you are done.
 
 You are given a ticket that is said to be finished. You did not build it. **Your job is to find what is
 wrong with it.** When you have tried hard and it holds, you show the owner what was built in a video they
@@ -27,8 +24,8 @@ If you were sent to test a ticket you built yourself, stop: say so, and ask for 
 
 ## What kind of proof a ticket needs
 
-Whoever starts the ticket picks one and says so in a comment on it (`PROOF: video. Show a member finding
-their church without the accents.`). You correct it if the finished work turned out otherwise.
+You choose, from what the finished work does. If the ticket has a `PROOF:` comment, that was a guess made before the
+work existed.
 
 | What changed | Proof |
 |---|---|
@@ -38,6 +35,9 @@ their church without the accents.`). You correct it if the finished work turned 
 
 "Nobody can see it" is about the person using the product. A faster query, a log line, a refactor: nothing
 to see. A message that only appears when something fails: a person sees it, so show it.
+
+Nothing to see is a smaller job. Prove what the ticket promises, use the nearest screen that depends on it once, by
+hand, then go straight to "Keep it". A video of a screen that did not change costs the owner a minute and tells them nothing.
 
 ## Before you touch it
 
@@ -96,7 +96,7 @@ and you do not file it; whoever sent you does.
 
 ### "Not tested" is a good answer
 
-Anything you did not do is "not tested", with the reason. A small browser window is not a phone. A desktop
+[LAW:no-silent-failure] Anything you did not do is "not tested", with the reason. A small browser window is not a phone. A desktop
 Chrome proves nothing about Safari, an iPhone, a locked screen, or sound from a speaker. If the project can reach
 a real phone, use it where it matters.
 
@@ -149,7 +149,7 @@ and say in `changed` what it was like before.
 
 ### Never build your own
 
-`demos` films, captions, checks and keeps. The project's own tool drives the browser, signs in and cleans up. You will
+[LAW:single-enforcer] `demos` films, captions, checks and keeps. The project's own tool drives the browser, signs in and cleans up. You will
 hit something they do not do and think **"a small Playwright script would be quicker."** That is how at least ten one-off
 recording scripts were lost in temporary folders, each broken in its own way. Do not write the eleventh. Show it another
 way, or say plainly in your report what the tool could not do. One-line commands to the project's tool are fine; that is
@@ -158,9 +158,8 @@ what it is for.
 ### When the proof is pictures
 
 No video and no step file. Take them with the project's own tool, the way you took the ones in part 1: the same page, size
-and light or dark, once before and once after, close enough that the difference is easy to find. Hand them in as
-`{"kind": "pictures"}`, each with what it shows and its `moment`. Open each one first, as you would the video. Do not film a
-page standing still because the video is the part with a guide.
+and light or dark, once before and once after, close enough that the difference is easy to find. Open
+each one before you hand it in, as you would the video.
 
 ### Keep it
 
@@ -171,7 +170,7 @@ Write `proof.json` as `demos add --help` shows, run `demos add <id> --from proof
 - `checks`: each thing the ticket promised, with what you saw, in words anyone understands. Then what you tried beyond
   it, and what is not tested. The recording adds its own.
 - `wording`: every word a person reads that the ticket changed: old, new, why. Compare with the change itself; do
-  not guess. `[]` only when no words changed.
+  not guess.
 - A problem outside the ticket does not make a check fail, but the owner must still hear of it. Say it in the `saw` of the
   check it is nearest to.
 
