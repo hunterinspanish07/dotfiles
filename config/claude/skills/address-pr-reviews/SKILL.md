@@ -199,7 +199,7 @@ Then **STOP**. Do NOT merge, do NOT `lit done` (the ticket is not merged — its
 
 ### Arm — MergeAndChain (an active grant covers this ticket)
 
-Hunter has granted bounded autonomy for this ticket. Run the close-out — merge, close, recap — then chain the next eligible ticket in the grant's pool.
+Hunter has granted bounded autonomy for this ticket. Run the close-out — merge, prove, close, recap — then chain the next eligible ticket in the grant's pool.
 
 [LAW:one-source-of-truth] **follow the tooling's runtime guidance.** Each step's tool (`gh pr merge`, `lit done`, `/recap`) emits its own instructions at runtime — preview tokens, next-step hints, branch-protection messages, admin-bypass prompts, output paths. The skill describes the *shape* of each step; the tool itself is the authoritative source for *how* to follow through. Read what the tool prints and do what it says — don't paper over a warning, don't guess past a prompt, don't substitute the skill's wording when the tool gave you a literal token or path to use. `lit done` is single-phase: it does not print an apply token, and `--apply` is not a flag it accepts. Do not invent a second invocation because an older skill told you to.
 
@@ -243,29 +243,65 @@ git worktree remove "$MAIN/.claude/worktrees/$TICKET_ID" --force
 
 (If this ticket was worked in an old-style in-place branch rather than a worktree, there is nothing to remove — skip it. Any leftover local branch cleanup follows `gh`'s own runtime guidance.)
 
-#### B. Close the lit ticket
+#### B. Prove it: a separate agent tests what was merged
+
+This step is for a project that uses demos: it has `demos.toml` at the top of its main checkout. Any other project goes straight to C, and works exactly as it did before.
+
+**A merge is a promise; the proof is what the owner gets to see.** Nobody has used the merged build yet: not you, not CI, not the reviewer. So the ticket stays open, and the chain does not move, until `demos` says yes about the commit you merged.
+
+1. Get the merge commit, and fetch it so git knows it here:
+
+   ```bash
+   MERGED=$(gh pr view "$PR_URL" --json mergeCommit --jq .mergeCommit.oid)
+   [ -n "$MERGED" ] || { echo "stop: no merge commit"; exit 1; }
+   git fetch origin
+   ```
+
+2. Wait until the test site serves `$MERGED`. `demos.toml` names the project's command for it. An older build proves nothing about this ticket.
+3. Start **a separate agent** as the tester. Give it the ticket id, `$MERGED`, and one instruction: follow `~/.claude/skills/test-and-demo/SKILL.md`. You built this, so you are the one person who cannot test it. Do not tell it what you think works.
+4. Read its report, and open its pictures yourself.
+   - **It holds** → go to C, which asks `demos` whether the proof is acceptable.
+   - **What the ticket promised is broken** → fix it: a fresh worktree, a new PR, the same review loop, a merge. Then come back to 1 with the new commit and have it tested again.
+   - **It fails its test a second time** → that is a blocker like any other. Leave the ticket open, retire the grant as above, and report what fails.
+   - **A problem outside the ticket** → file it as its own ticket, and go on.
+
+Nothing a person can see? Then the proof is "nothing to see", with the reason and one check that passed. That is a real answer, and the tester gives it, not you.
+
+You will be here with everything green, a clean review and a small change, thinking **"this one is obviously fine, I'll close it and note that it was not tested."** That is the moment. Step C asks `demos`, and `demos` will say no. Never write the proof yourself to get past it: proof from the builder is a photograph of the menu, not of the meal.
+
+- WRONG: merge → `lit done` → recap → "staging test still to do".
+- RIGHT: merge → wait for the site → a separate agent tests → `complete` accepts the proof → `lit done`.
+
+The owner does not have to have watched it. The chain waits for proof, never for them.
+
+#### C. Record it complete, then close the lit ticket
+
+In this order, always. `complete` is the gate, and a gate stands before the door. Run the one line that fits the project:
+
+```bash
+~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID" --commit "$MERGED"   # it has demos.toml
+~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID"                      # it does not
+```
+
+[LAW:single-enforcer] this is the one place the rule is enforced. Exit 1 means the proof is missing or not acceptable, and it says why: go back to step B. Exit 4 means it could not tell: fix the cause it names. Neither records anything, so after either one do not run `lit done` and do not fire the bottle. Never edit the grant file to get past it.
+
+Only after it exits 0:
 
 ```bash
 lit done "$TICKET_ID"
 ```
 
-The ticket is the one this PR closed — pull it from the PR body, branch name, or the ticket you were working on in this session, and assign it to `$TICKET_ID`. The code block above is the canonical case: a confidently identified `$TICKET_ID`. Don't run `lit done` with an empty, guessed, or unverified value. One invocation closes the ticket. There is no preview and no `--apply` token — if the close did not happen, read the error and stop; do not rerun with `--apply`. For an out-of-band PR with no associated lit ticket, Step B is a no-op — skip the command entirely and note the missing-ticket case in the recap so the next agent sees it.
+The ticket is the one this PR closed — pull it from the PR body, branch name, or the ticket you were working on in this session, and assign it to `$TICKET_ID`. The code block above is the canonical case: a confidently identified `$TICKET_ID`. Don't run `lit done` with an empty, guessed, or unverified value. One invocation closes the ticket. There is no preview and no `--apply` token — if the close did not happen, read the error and stop; do not rerun with `--apply`. For an out-of-band PR with no associated lit ticket, Steps B and C are no-ops — skip the command entirely and note the missing-ticket case in the recap so the next agent sees it.
 
-#### C. Recap the merged work
+#### D. Recap the merged work
 
 Invoke `/recap` with a short note describing what was merged. The recap is the durable historical record — what shipped, what's left, what to watch out for. It lives in the project's recap log; future sessions browsing history read it there.
 
-#### D. Chain the next eligible ticket
+#### E. Chain the next eligible ticket
 
 The grant already froze a human-vetted pool, so there is no candidate re-classification to do here — [LAW:single-enforcer] eligibility and risk were judged once, at grant time in `/auto`. This step only advances the chain.
 
-First record that this ticket merged, so the grant's pending set shrinks:
-
-```bash
-~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID"
-```
-
-Then ask the grant authority what remains, and let the answer pick the terminal:
+The grant already knows this ticket is finished (step C). Ask it what remains, and let the answer pick the terminal:
 
 ```bash
 PENDING=$(~/.claude/skills/lib/autonomy-grant.py pending)
@@ -293,13 +329,13 @@ EOF
 )"
 ```
 
-  [LAW:one-source-of-truth] the bottle's content derives from the same authored recap as step C — past-tense canonical form vs forward-looking handoff, one substrate for two purposes. The bottle script needs tmux and fails loudly outside it; it takes **only** the message — its delay is fixed internally, so never pass a leading number (it has no delay parameter and would fold the number into the message body).
+  [LAW:one-source-of-truth] the bottle's content derives from the same authored recap as step D — past-tense canonical form vs forward-looking handoff, one substrate for two purposes. The bottle script needs tmux and fails loudly outside it; it takes **only** the message — its delay is fixed internally, so never pass a leading number (it has no delay parameter and would fold the number into the message body).
 
 Then stop. This ticket is shipped and recorded; either the chain continues in a fresh context or the grant is retired and reported.
 
 ## Rules
 
-- **You own the close-out — to the terminal the grant authorizes.** When the loop exits clean, run Finalize; the grant selects the terminal. With **no active grant** (the default), drive the PR to green-and-reviewed and STOP at "ready for your merge" — that is the authorized close-out, *not* a punt, because merge authority is human-gated by default. With **an active grant covering the ticket**, merge, close the lit ticket, recap, and chain the next eligible ticket via the bottle — and retire the grant when the pool drains or any ticket fails. What is still forbidden: leaving a PR half-reviewed, or overriding the grant's choice because the user seemed present. Eligibility and risk are judged once, at grant time in `/auto`; Finalize only executes the arm the grant selects.
+- **You own the close-out — to the terminal the grant authorizes.** When the loop exits clean, run Finalize; the grant selects the terminal. With **no active grant** (the default), drive the PR to green-and-reviewed and STOP at "ready for your merge" — that is the authorized close-out, *not* a punt, because merge authority is human-gated by default. With **an active grant covering the ticket**, merge, have a separate agent prove it where the project uses demos, close the lit ticket, recap, and chain the next eligible ticket via the bottle — and retire the grant when the pool drains or any ticket fails. What is still forbidden: leaving a PR half-reviewed, or overriding the grant's choice because the user seemed present. Eligibility and risk are judged once, at grant time in `/auto`; Finalize only executes the arm the grant selects.
 - **Architectural laws override reviewer authority.** Refuse suggestions that violate `[LAW:...]`. Cite the law in the pushback reply on the thread — that text is the durable record of why the code is the way it is.
 - **Resolve every finding you addressed, including pushbacks — through `provider.resolve(thread_id)`, and only advance once it confirms.** The reviewer doesn't reply; your comment is the record. Open findings accumulate forever. Resolution is the step that gets silently dropped, which is why it runs through the provider's verified path, not a raw mutation.
 - **Conflicts between findings** — surface to the user before acting. Don't pick a side silently.

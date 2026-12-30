@@ -24,10 +24,11 @@ other.
 
 Exit codes are a contract, not just 0/1:
   0  success / predicate true (authorized)
-  1  predicate false (NOT authorized)
+  1  predicate false (NOT authorized; for `complete`, the proof is not acceptable)
   2  usage error (argparse)
   3  no active grant for this workspace
-  4  operation error (e.g. completing a ticket outside the grant scope)
+  4  operation error (completing a ticket outside the grant scope), or it could
+     not tell: lit failed, the grant file is unreadable, `demos` had no answer
 
 A nonzero exit ALWAYS means "not authorized" to a consumer — so even an internal
 error fails safe toward the human-gated default rather than toward auto-merge.
@@ -41,6 +42,7 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 
 DEFAULT_DIR = os.path.expanduser("~/.claude/lit-autonomy")
 
@@ -49,6 +51,10 @@ EXIT_OK = 0
 EXIT_FALSE = 1
 EXIT_NO_GRANT = 3
 EXIT_OP_ERROR = 4
+
+
+class CannotTell(Exception):
+    """Something this needs is broken, so the answer is neither yes nor no."""
 
 
 @dataclass
@@ -114,11 +120,13 @@ def read_grant(directory, workspace_id):
     path = grant_path(directory, workspace_id)
     if not os.path.exists(path):
         return None
-    with open(path) as f:
-        raw = json.load(f)
-    grant = _grant_from_dict(raw)
+    try:
+        with open(path) as f:
+            grant = _grant_from_dict(json.load(f))
+    except (OSError, ValueError) as exc:
+        raise CannotTell(f"cannot read the grant {path}: {exc}") from exc
     if grant.workspace_id != workspace_id:
-        raise ValueError(
+        raise CannotTell(
             f"grant file {path} is for workspace {grant.workspace_id!r}, "
             f"not {workspace_id!r}"
         )
@@ -167,23 +175,59 @@ def parse_workspace_text(text):
     return fields
 
 
-def resolve_workspace_id(explicit):
-    """The grant key. Explicit override exists for testing on a scratch case;
-    production resolves it from lit so the key is computed in exactly one way."""
-    if explicit:
-        return explicit
+def read_workspace():
+    """What lit says about the workspace the current folder belongs to."""
     proc = subprocess.run(["lit", "workspace"], capture_output=True, text=True)
     if proc.returncode != 0:
         detail = proc.stderr.strip() or proc.stdout.strip()
-        raise SystemExit(f"autonomy-grant: `lit workspace` failed: {detail}")
+        raise CannotTell(f"`lit workspace` failed: {detail}")
     try:
-        fields = parse_workspace_text(proc.stdout)
+        return parse_workspace_text(proc.stdout)
     except ValueError as exc:
-        raise SystemExit(f"autonomy-grant: {exc}") from exc
-    workspace_id = fields.get("workspace_id")
-    if not workspace_id:
-        raise SystemExit("autonomy-grant: lit workspace returned no workspace_id")
-    return workspace_id
+        raise CannotTell(str(exc)) from exc
+
+
+def workspace_field(name):
+    value = read_workspace().get(name)
+    if not value:
+        raise CannotTell(f"lit workspace returned no {name}")
+    return value
+
+
+def resolve_workspace_id(explicit):
+    """The grant key. Explicit override exists for testing on a scratch case;
+    production resolves it from lit so the key is computed in exactly one way."""
+    return explicit or workspace_field("workspace_id")
+
+
+def why_not_proven(ticket, commit):
+    """Why this ticket may not be recorded complete yet, as (exit code, reason), or None.
+
+    [LAW:one-source-of-truth] `demos` alone decides what acceptable proof is; its
+    words are passed on. A project uses demos when `demos.toml` is at the top of
+    its main checkout, so every worktree of it gets the same answer.
+    """
+    root = Path(workspace_field("git_common_dir")).parent
+    if not (root / "demos.toml").exists():
+        return None
+    if not commit:
+        return EXIT_OP_ERROR, (
+            "this project uses demos, so its proof must be of the merged work: "
+            f"complete {ticket} --commit <hash of the merge>"
+        )
+    try:
+        proc = subprocess.run(
+            ["demos", "check", ticket, "--commit", commit],
+            cwd=root, capture_output=True, text=True,
+        )
+    except FileNotFoundError:
+        return EXIT_OP_ERROR, "this project uses demos, but there is no `demos` command here"
+    said = (proc.stdout + proc.stderr).strip()
+    # Only 0 is a yes and only 1 is a no; anything else means demos could not tell.
+    # [LAW:no-silent-failure]
+    return {0: None, 1: (EXIT_FALSE, said)}.get(
+        proc.returncode, (EXIT_OP_ERROR, f"`demos check` could not tell: {said}")
+    )
 
 
 def _parse_id_list(value):
@@ -295,6 +339,14 @@ def cmd_complete(args, directory, workspace_id):
         )
         return EXIT_OP_ERROR
     if args.ticket not in grant.completed:
+        refusal = why_not_proven(args.ticket, args.commit)
+        if refusal:
+            code, reason = refusal
+            print(
+                f"autonomy-grant: {args.ticket} is NOT recorded complete. {reason}",
+                file=sys.stderr,
+            )
+            return code
         grant.completed.append(args.ticket)
         write_grant(directory, grant)
     remaining = grant.pending()
@@ -350,8 +402,12 @@ def build_parser():
     p_pending = sub.add_parser("pending", help="list eligible-and-not-yet-done ids")
     p_pending.set_defaults(func=cmd_pending)
 
-    p_complete = sub.add_parser("complete", help="record a ticket merged-and-chained")
+    p_complete = sub.add_parser("complete", help="record a ticket merged, proven and closed")
     p_complete.add_argument("ticket", help="ticket id")
+    p_complete.add_argument(
+        "--commit",
+        help="the merge commit its proof must cover; needed where the project uses demos",
+    )
     p_complete.set_defaults(func=cmd_complete)
 
     p_stop = sub.add_parser("stop", help="retire the active grant")
@@ -362,8 +418,12 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    workspace_id = resolve_workspace_id(args.workspace_id)
-    return args.func(args, args.dir, workspace_id)
+    try:
+        workspace_id = resolve_workspace_id(args.workspace_id)
+        return args.func(args, args.dir, workspace_id)
+    except CannotTell as problem:
+        print(f"autonomy-grant: {problem}", file=sys.stderr)
+        return EXIT_OP_ERROR
 
 
 if __name__ == "__main__":
