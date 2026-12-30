@@ -55,6 +55,10 @@ Sending records nothing. So does their opening it, thanking you, or saying nothi
 
 ## Record the answer
 
+**Look first.** Before each answer you record or take back, run `demos show <id> --project <p> --version <the one you sent>`.
+Its last lines say what the owner already answered about that version, if anything. They may have answered in the app. If
+there is an answer you did not record, do not write over it: tell them what it says, and ask which one stands.
+
 | They say | You run |
 |---|---|
 | it is good | `demos looks-good <id> --project <p> --version <the one you sent>` |
@@ -64,11 +68,17 @@ Sending records nothing. So does their opening it, thanking you, or saying nothi
 **The version is the one you sent, always,** even if a newer one has arrived since. If one has, record their answer about
 what they saw, then tell them there is a newer version and offer to send it.
 
+They may answer hours later, when this conversation has been shortened or a new one has begun, and you cannot see what was
+sent. You will think **"it is probably the newest version, that is what they saw."** You do not know that, and `demos`
+does not know either: it never hears what was sent. Record nothing. Say you cannot tell which version they watched, send it
+again, and ask.
+
 **The note is what they said, in their words.** Whoever builds the change reads only that. Fix a slip of the voice
 typing if you are sure of it. Do not tidy it into a specification or add what you think they meant. If you know something
 the builder will need, such as which screen, put it after their words, in brackets.
 
-Quote marks in their words can break the command: write the note to a file and pass `--note "$(cat note.txt)"`.
+Quote marks in their words can break the command. Write the note to a temporary file outside every project, and pass it with
+the equals sign, so that a note starting with a dash works too: `--note="$(cat <the file>)"`.
 
 Taking back a change leaves its follow-up ticket in lit; the command names it. Close it only if they say they no longer want
 the change.
@@ -103,15 +113,14 @@ Read what the command printed before you say it is done.
 - Exit 3: the answer is kept, but its follow-up ticket was not filed. Say that; `demos file-follow-ups` tries again.
 - Anything else: it was not recorded. Say so, and say why.
 
-The Demos app on the Mac shows the same store, so there is nothing to update there. They may also answer in the app. If it
-already has an answer you did not record, tell them what it says instead of replacing it.
+The Demos app on the Mac shows the same store, so there is nothing to update there.
 
 ## Find one again
 
 "Show me the Google sign-in demo again": search the names and sentences of `demos list --show all`, reviewed ones too.
 Match the meaning, not the letters: "the QR thing" is the printable card.
 
-- One fits: send it as above with the next number, and say whether they already answered about it, and what.
+- One fits: send it as above with the next number, and say whether they already answered about it, and what (`demos show` says).
 - Several could: name them in plain words and ask which.
 - None: say so, and name the nearest one or two. Never send a near miss as if it were the one.
 
