@@ -37,7 +37,7 @@ work existed.
 to see. A message that only appears when something fails: a person sees it, so show it.
 
 Nothing to see is a smaller job. Prove what the ticket promises, use the nearest screen that depends on it once, by
-hand, and skip Part 2. A video of a screen that did not change costs the owner a minute and tells them nothing.
+hand, then go straight to "Keep it". A video of a screen that did not change costs the owner a minute and tells them nothing.
 
 ## Before you touch it
 
