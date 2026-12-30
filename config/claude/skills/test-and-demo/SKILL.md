@@ -5,6 +5,9 @@ description: Test a finished ticket by hand on the project's test site as someon
 
 # Test it, then show it
 
+**Only starting a ticket, to build it?** Read "What kind of proof a ticket needs", leave the `PROOF:` comment, and go back
+to your work. The rest is for whoever tests it when you are done.
+
 You are given a ticket that is said to be finished. You did not build it. **Your job is to find what is
 wrong with it.** When you have tried hard and it holds, you show the owner what was built in a video they
 can watch in under a minute, so they never have to make a test account and click through it themself.
@@ -20,7 +23,7 @@ Two parts, in this order. The second never stands in for the first:
 1. **By hand.** A real browser, the real test site, you deciding what to try next.
 2. **The demo.** Once it holds up, a short list of steps that `demos` plays, films, captions and checks.
 
-If you built this ticket, stop: say so, and ask for someone else to test it.
+If you were sent to test a ticket you built yourself, stop: say so, and ask for someone else to test it.
 
 ## What kind of proof a ticket needs
 
@@ -141,7 +144,8 @@ step's result as it came, and its end. Open every one. Is it clear without the t
 on screen? Is a real person's name on it? What flashes by between two pictures is not in them, so if you saw the page
 flicker by hand, say so in your report.
 
-**Before** pictures come from the live site, only of pages anyone can open. If there is no honest one, leave it out.
+**Before** pictures come from the live site, only of pages anyone can open. If there is no honest one, leave it out
+and say in `changed` what it was like before.
 
 ### Never build your own
 
@@ -150,6 +154,13 @@ hit something they do not do and think **"a small Playwright script would be qui
 recording scripts were lost in temporary folders, each broken in its own way. Do not write the eleventh. Show it another
 way, or say plainly in your report what the tool could not do. One-line commands to the project's tool are fine; that is
 what it is for.
+
+### When the proof is pictures
+
+No video and no step file. Take them with the project's own tool, the way you took the ones in part 1: the same page, size
+and light or dark, once before and once after, close enough that the difference is easy to find. Hand them in as
+`{"kind": "pictures"}`, each with what it shows and its `moment`. Open each one first, as you would the video. Do not film a
+page standing still because the video is the part with a guide.
 
 ### Keep it
 
