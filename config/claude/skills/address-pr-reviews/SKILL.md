@@ -260,21 +260,32 @@ This step is for a project that uses demos: it has `demos.toml` at the top of it
 2. Wait until the test site serves `$MERGED`. `demos.toml` names the project's command for it. An older build proves nothing about this ticket.
 3. Start **a separate agent** as the tester. Give it the ticket id, `$MERGED`, and one instruction: follow `~/.claude/skills/test-and-demo/SKILL.md`. You built this, so you are the one person who cannot test it. Do not tell it what you think works.
 4. Read its report, and open its pictures yourself.
-   - **It holds** → `demos check "$TICKET_ID" --commit "$MERGED"` must exit 0. If it says no, it names what is missing.
+   - **It holds** → go to C, which asks `demos` whether the proof is acceptable.
    - **What the ticket promised is broken** → fix it: a fresh worktree, a new PR, the same review loop, a merge. Then come back to 1 with the new commit and have it tested again.
    - **It fails its test a second time** → that is a blocker like any other. Leave the ticket open, retire the grant as above, and report what fails.
    - **A problem outside the ticket** → file it as its own ticket, and go on.
 
 Nothing a person can see? Then the proof is "nothing to see", with the reason and one check that passed. That is a real answer, and the tester gives it, not you.
 
-You will be here with everything green, a clean review and a small change, thinking **"this one is obviously fine, I'll close it and note that it was not tested."** That is the moment. `complete` in step E asks `demos` the same question and refuses, so closing early only leaves a closed ticket nobody has seen work. And never write the proof yourself to get past it: proof from the builder is a photograph of the menu, not of the meal.
+You will be here with everything green, a clean review and a small change, thinking **"this one is obviously fine, I'll close it and note that it was not tested."** That is the moment. Step C asks `demos`, and `demos` will say no. Never write the proof yourself to get past it: proof from the builder is a photograph of the menu, not of the meal.
 
 - WRONG: merge → `lit done` → recap → "staging test still to do".
-- RIGHT: merge → wait for the site → a separate agent tests → `demos check` says yes → `lit done`.
+- RIGHT: merge → wait for the site → a separate agent tests → `complete` accepts the proof → `lit done`.
 
 The owner does not have to have watched it. The chain waits for proof, never for them.
 
-#### C. Close the lit ticket
+#### C. Record it complete, then close the lit ticket
+
+In this order, always. `complete` is the gate, and a gate stands before the door. Run the one line that fits the project:
+
+```bash
+~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID" --commit "$MERGED"   # it has demos.toml
+~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID"                      # it does not
+```
+
+[LAW:single-enforcer] this is the one place the rule is enforced. Exit 1 means the proof is missing or not acceptable, and it says why: go back to step B. Exit 4 means it could not tell: fix the cause it names. Neither records anything, so after either one do not run `lit done` and do not fire the bottle. Never edit the grant file to get past it.
+
+Only after it exits 0:
 
 ```bash
 lit done "$TICKET_ID"
@@ -290,16 +301,7 @@ Invoke `/recap` with a short note describing what was merged. The recap is the d
 
 The grant already froze a human-vetted pool, so there is no candidate re-classification to do here — [LAW:single-enforcer] eligibility and risk were judged once, at grant time in `/auto`. This step only advances the chain.
 
-First record that this ticket is finished, so the grant's pending set shrinks. Run the one line that fits the project:
-
-```bash
-~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID" --commit "$MERGED"   # it has demos.toml
-~/.claude/skills/lib/autonomy-grant.py complete "$TICKET_ID"                      # it does not
-```
-
-[LAW:single-enforcer] this is the one place the rule is enforced. Exit 1 means the proof is missing or not acceptable, and it says why: go back to step B. Exit 4 means it could not tell: fix the cause it names. Neither records anything, so do not fire the bottle after either one. Never edit the grant file to get past it.
-
-Then ask the grant authority what remains, and let the answer pick the terminal:
+The grant already knows this ticket is finished (step C). Ask it what remains, and let the answer pick the terminal:
 
 ```bash
 PENDING=$(~/.claude/skills/lib/autonomy-grant.py pending)

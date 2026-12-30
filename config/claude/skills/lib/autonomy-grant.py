@@ -27,8 +27,8 @@ Exit codes are a contract, not just 0/1:
   1  predicate false (NOT authorized; for `complete`, the proof is not acceptable)
   2  usage error (argparse)
   3  no active grant for this workspace
-  4  operation error (e.g. completing a ticket outside the grant scope, or no
-     way to tell whether its proof is acceptable)
+  4  operation error (completing a ticket outside the grant scope), or it could
+     not tell: lit failed, the grant file is unreadable, `demos` had no answer
 
 A nonzero exit ALWAYS means "not authorized" to a consumer — so even an internal
 error fails safe toward the human-gated default rather than toward auto-merge.
@@ -51,6 +51,10 @@ EXIT_OK = 0
 EXIT_FALSE = 1
 EXIT_NO_GRANT = 3
 EXIT_OP_ERROR = 4
+
+
+class CannotTell(Exception):
+    """Something this needs is broken, so the answer is neither yes nor no."""
 
 
 @dataclass
@@ -116,11 +120,13 @@ def read_grant(directory, workspace_id):
     path = grant_path(directory, workspace_id)
     if not os.path.exists(path):
         return None
-    with open(path) as f:
-        raw = json.load(f)
-    grant = _grant_from_dict(raw)
+    try:
+        with open(path) as f:
+            grant = _grant_from_dict(json.load(f))
+    except (OSError, ValueError) as exc:
+        raise CannotTell(f"cannot read the grant {path}: {exc}") from exc
     if grant.workspace_id != workspace_id:
-        raise ValueError(
+        raise CannotTell(
             f"grant file {path} is for workspace {grant.workspace_id!r}, "
             f"not {workspace_id!r}"
         )
@@ -174,17 +180,17 @@ def read_workspace():
     proc = subprocess.run(["lit", "workspace"], capture_output=True, text=True)
     if proc.returncode != 0:
         detail = proc.stderr.strip() or proc.stdout.strip()
-        raise SystemExit(f"autonomy-grant: `lit workspace` failed: {detail}")
+        raise CannotTell(f"`lit workspace` failed: {detail}")
     try:
         return parse_workspace_text(proc.stdout)
     except ValueError as exc:
-        raise SystemExit(f"autonomy-grant: {exc}") from exc
+        raise CannotTell(str(exc)) from exc
 
 
 def workspace_field(name):
     value = read_workspace().get(name)
     if not value:
-        raise SystemExit(f"autonomy-grant: lit workspace returned no {name}")
+        raise CannotTell(f"lit workspace returned no {name}")
     return value
 
 
@@ -412,8 +418,12 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    workspace_id = resolve_workspace_id(args.workspace_id)
-    return args.func(args, args.dir, workspace_id)
+    try:
+        workspace_id = resolve_workspace_id(args.workspace_id)
+        return args.func(args, args.dir, workspace_id)
+    except CannotTell as problem:
+        print(f"autonomy-grant: {problem}", file=sys.stderr)
+        return EXIT_OP_ERROR
 
 
 if __name__ == "__main__":

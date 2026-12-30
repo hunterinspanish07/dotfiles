@@ -106,7 +106,7 @@ class ResolveAgainstFakeLit(unittest.TestCase):
             """
         )
         proc = self.run_status(lit)
-        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.returncode, 4)
         self.assertIn("not 'key: value'", proc.stderr)
         self.assertNotIn("no active autonomy grant", proc.stdout + proc.stderr)
 
@@ -201,6 +201,24 @@ class CompleteNeedsProof(unittest.TestCase):
         self.assertEqual(done.returncode, 4)
         self.assertIn("could not look up", done.stderr)
         self.assertEqual(project.completed(), [])
+
+    def test_a_broken_lit_is_not_reported_as_missing_proof(self):
+        for shell in ("echo broken >&2; exit 1", "echo 'workspace_id: ws-test'"):
+            with self.subTest(shell):
+                project = self.project()
+                project.demos_answers(0, "Acceptable")
+                project.command("lit", shell)
+                done = project.grant("complete", TICKET, "--commit", COMMIT)
+                self.assertEqual(done.returncode, 4, done.stderr)
+                self.assertIn("lit workspace", done.stderr)
+                self.assertFalse(project.asked.exists())
+
+    def test_an_unreadable_grant_is_not_reported_as_missing_proof(self):
+        project = self.project()
+        (project.folder / "grants" / "ws-test.json").write_text("{")
+        done = project.grant("complete", TICKET, "--commit", COMMIT)
+        self.assertEqual(done.returncode, 4, done.stderr)
+        self.assertIn("cannot read the grant", done.stderr)
 
     def test_a_missing_demos_command_is_not_a_yes(self):
         project = self.project()
