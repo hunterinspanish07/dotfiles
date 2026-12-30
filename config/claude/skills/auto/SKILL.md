@@ -99,4 +99,5 @@ The scope is FROZEN here: tickets created later are not auto-run without a fresh
 - **The pool is shown and confirmed before any merge.** A `/auto` that grants or merges without presenting the pool and getting an explicit go is the exact anti-pattern this feature exists to prevent.
 - **Every held ticket carries a specific reason.** Name the hazard; never "might be risky."
 - **One confirmation, not per-ticket.** The grant is the single authority-granting moment; after "go" the chain runs unattended until the pool drains or something fails.
+- **In a project that uses demos (`demos.toml`), a ticket is finished when its proof is accepted, not when it merges.** `complete` asks `demos` and refuses without it; `address-pr-reviews` step B says how the proof is made. The chain waits for the proof, never for Hunter to watch it.
 - **Never reimplement the predicate.** Authorization is whatever `autonomy-grant.py authorized <id>` says — here, in `next`, and in `address-pr-reviews`. One enforcer, no second signal.
