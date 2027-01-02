@@ -19,9 +19,13 @@ on it. If you mark one they never judged, nothing will ever bring it back to the
 2. Take the newest three. The owner can ask for another number, or for one kind ("just the billing ones").
 3. For each, `demos show <ticket id>` gives its words, its checks and the paths of its files. Then send it with
    `SendUserFile`, in the list's own order, `status: "proactive"` so it reaches their phone:
-   - every video it has, one call for each, so each has its own caption: "1a. Billing, after paying", "1b. Billing, after
-     canceling". With no video, its pictures, all in one call. Leave out the pictures of a demo that has a video, unless
-     they ask.
+   - first the pictures it opens on (`demos show` says "opens on this"), before and after in one call, before first. If
+     one says PROBLEM, the caption says it first. The chat does not show the marks that the page draws on them, so the
+     caption says what they say, from the "marked" lines: "1. The Voices page, before and after: the line under the title is gone".
+   - then every video it has, one call for each, so each has its own caption: "1a. Billing, after paying", "1b. Billing,
+     after canceling".
+   - with neither, its pictures, all in one call. Leave out the other pictures unless they ask; say in your message that
+     there are more, such as the phone or dark.
    - a caption with its number and a short name: "1. Billing after paying and canceling". Not the ticket's id.
    - nothing to see: there is no file. Say its reason in your message.
 4. Then one message, which they may hear instead of read. For each demo, by number and name: one plain sentence on
