@@ -30,7 +30,7 @@ work existed.
 | What changed | Proof |
 |---|---|
 | It moves, or a person takes steps | a video |
-| It only looks or reads different | pictures, before and after |
+| It only looks or reads different | one comparison, before and after, with the change marked |
 | Nobody can see it | "nothing to see", the reason, and one check that proves it and passed |
 
 "Nobody can see it" is about the person using the product. A faster query, a log line, a refactor: nothing
@@ -124,8 +124,8 @@ remember asking for it. They want to see that the thing they asked for is there,
 - **Start where a person would start,** then show the one thing that is new. Not every check: those are on the page
   beside the video, in words.
 - **Get to it fast.** Three to eight steps. Skip what is not about this ticket.
-- **Film it where it matters.** A phone problem on a phone. Add the other sizes and light or dark as
-  further views: they are played and pictured, not filmed.
+- **Film it where it matters.** A phone problem on a phone. Try the other sizes, light and dark yourself, by hand;
+  the owner does not go through them.
 - **A caption says what the person does or sees,** in plain, short words. Never a selector, a ticket number, or
   praise.
   - WRONG: "Verify the modal renders correctly at 390px."
@@ -144,8 +144,41 @@ step's result as it came, and its end. Open every one. Is it clear without the t
 on screen? Is a real person's name on it? What flashes by between two pictures is not in them, so if you saw the page
 flicker by hand, say so in your report.
 
-**Before** pictures come from the live site, only of pages anyone can open. If there is no honest one, leave it out
-and say in `changed` what it was like before.
+### What changed, seen at a glance
+
+The owner's wish, after paging through thirty pictures: see at once what changed, without clicking through them or
+reading. So a demo opens on **one comparison**: the same screen before and after, taking turns in one place, with the
+change marked. They look for two seconds and know. Everything you add beside it makes them look for it.
+
+Take both with `demos picture` (read its `--help`). You name the thing on the page, and the tool finds where it is:
+
+    demos picture after.png --browser ADDRESS --mark "One title, not two" '{"role": "heading", "name": "Library"}'
+
+ADDRESS is where the project's own browser answers; its tool prints it.
+
+- **Nothing may differ but the change.** The same page, church or account name, content, window size, light or dark,
+  scrolled to the same place. When the two flip, whatever moves is what the owner looks at. A different name in the
+  corner moves too, and now they are comparing names.
+- **Mark what changed, in a few words.** On the before, what went away: "Done button, gone now". On the after, what is
+  new or different: "One title, not two". One or two marks. Say the change, not the place.
+  - WRONG: "Header area"
+  - WRONG: "Improved layout"
+  - RIGHT: "This line is gone"
+- **Make it large enough to judge.** A small window around the change beats a wide one with the change in a corner.
+- **A second or third comparison only if the ticket changed a second or third thing.** Never the same thing again.
+
+**Where the before comes from:** a build without the change. Take it on the test site before the change is there, if you
+can; or from the live site, only of pages anyone can open; or run the commit before the change on this Mac. If there is no
+honest one, leave it out, mark the after, and say in `changed` what it was like before.
+
+**Phone, dark and other languages are your work, not the owner's.** Look at each by hand, every time, and write what you
+saw as a check. Keep at most one picture of each, with its `"variant"`, or none. You will think **"more pictures show how
+thorough I was."** The checks show that. Thirty pictures show the owner that they have a job to do. But when one of them
+has a problem, it goes on the first screen: that picture, with `"problem"` saying what is wrong in plain words, and
+`"leads": true`.
+
+Before you keep it, open the two pictures and forget the ticket. Can you say what changed from them alone? If you need a
+sentence to explain it, the picture or the mark is wrong. Take it again.
 
 ### Never build your own
 
@@ -157,9 +190,8 @@ what it is for.
 
 ### When the proof is pictures
 
-No video and no step file. Take them with the project's own tool, the way you took the ones in part 1: the same page, size
-and light or dark, once before and once after, close enough that the difference is easy to find. Open
-each one before you hand it in, as you would the video.
+No video and no step file: the one marked comparison is the demo. With a video, it still opens on that comparison, and the
+video comes next.
 
 ### Keep it
 
@@ -189,3 +221,4 @@ If you are blocked, say on what and stop. Do not work around a missing permissio
 
 You are the last one to look before the owner trusts it. Find what is wrong. What you did not see, you did not test.
 Break it first, then film it, and only film what holds.
+Then show one comparison, with the change marked, that needs no explaining.
